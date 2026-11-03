@@ -115,11 +115,12 @@ function findTemplate(shelves: Obj[]): { tile: Obj; id: string } | undefined {
 
 /**
  * Rewrites `parsed` in place when it is the kids profile's Home. Never throws; an `unchanged`
- * result never leaves a half-edited object. `isChild` is read only for a kids Home candidate.
+ * result never leaves a half-edited object. `rows` and `isChild` may be getters, read only for a
+ * kids Home candidate.
  */
 export function rewriteKidsHome(
   parsed: unknown,
-  rows: Playlist[],
+  rows: Playlist[] | (() => Playlist[]),
   isChild: boolean | undefined | (() => boolean | undefined)
 ): RewriteResult {
   try {
@@ -137,7 +138,9 @@ export function rewriteKidsHome(
       KEPT_TITLE.test(shelfTitle(s.shelfRenderer) ?? '')
     );
 
-    const filled = rows.filter((r) => r.videos.length > 0);
+    const filled = (typeof rows === 'function' ? rows() : rows).filter(
+      (r) => r.videos.length > 0
+    );
     let ours: Obj[] = [];
     if (filled.length > 0) {
       const template = findTemplate(shelves);

@@ -114,6 +114,17 @@ describe('rewriteKidsHome', () => {
     expect(reads).toBe(1);
   });
 
+  it('reads the rows only for a kids home', () => {
+    let reads = 0;
+    const rows = () => (reads++, rowsAB());
+    rewriteKidsHome({ playabilityStatus: { status: 'OK' } }, rows, true);
+    expect(reads).toBe(0);
+    const parsed = home();
+    rewriteKidsHome(parsed, rows, true);
+    expect(reads).toBe(1);
+    expect(titles(parsed)[0]).toBe('A');
+  });
+
   it('unknown identity still rewrites', () => {
     const parsed = home();
     expect(rewriteKidsHome(parsed, rowsAB(), undefined).kind).toBe('rewritten');

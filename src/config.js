@@ -71,6 +71,13 @@ const configOptions = new Map([
     }
   ],
   [
+    'enableKidsPlaylists',
+    {
+      default: true,
+      desc: "Kids playlists on the kids profile's Home"
+    }
+  ],
+  [
     'autoAccountSelect',
     {
       default: false,
