@@ -235,6 +235,17 @@ describe('createKidsPanelSection', () => {
     expect(text(el)).toContain('Not signed in');
   });
 
+  it('shows a given control (the on/off checkbox) under the heading across re-renders', () => {
+    const { deps } = setup({ signedIn: true });
+    const toggle = document.createElement('label');
+    toggle.textContent = 'toggle';
+    const el = createKidsPanelSection(deps, toggle);
+    deps.status.set({ lastError: 'offline' });
+    expect(el.children[0]!.textContent).toBe('Kids playlists');
+    expect(el.children[1]).toBe(toggle);
+    expect(text(el)).toContain('Last error: offline');
+  });
+
   it('keeps focus on the same button across a re-render', () => {
     const { el, deps } = setup({ signedIn: true });
     button(el, 'Refresh now')!.focus();

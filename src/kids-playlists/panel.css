@@ -1,10 +1,10 @@
-/* Our section makes the panel taller; let it scroll so focused buttons stay reachable. */
-.ytaf-ui-container {
-  overflow-y: auto;
-}
-
+/* The panel is already as tall as the screen and its arrow navigation does not scroll, so our
+ * section sits in the empty right half, reached with Right from the checkboxes. */
 .ytaf-kids-playlists {
-  margin: 0.5em 0;
+  position: absolute;
+  top: 4.5em;
+  right: 1.5em;
+  width: 42%;
   font-size: 1.3rem;
 }
 

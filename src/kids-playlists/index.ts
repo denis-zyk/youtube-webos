@@ -27,7 +27,8 @@ export const kids = { store, auth, api, catalog, status };
 export type Kids = typeof kids;
 
 /** The "Kids playlists" section for upstream's settings panel. */
-export const createKidsPanelSection = (): HTMLElement => createSection(kids);
+export const createKidsPanelSection = (control?: HTMLElement): HTMLElement =>
+  createSection(kids, control);
 
 startKidsPlaylists({
   store,

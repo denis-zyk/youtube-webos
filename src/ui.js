@@ -145,8 +145,9 @@ function createOptionsPanel() {
 
   elmContainer.appendChild(elmBlock);
 
-  elmContainer.appendChild(createConfigCheckbox('enableKidsPlaylists'));
-  elmContainer.appendChild(createKidsPanelSection());
+  elmContainer.appendChild(
+    createKidsPanelSection(createConfigCheckbox('enableKidsPlaylists'))
+  );
 
   const elmSponsorLink = document.createElement('small');
   elmSponsorLink.className = 'ytaf-ui-sponsor';

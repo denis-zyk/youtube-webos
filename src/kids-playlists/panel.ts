@@ -30,16 +30,28 @@ type SignIn =
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-/** Never throws: a failure here must not take down upstream's panel (it is built at ui.js load). */
-export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
+/**
+ * Never throws: a failure here must not take down upstream's panel (it is built at ui.js load).
+ * `control` (upstream's on/off checkbox) sits under the heading.
+ */
+export function createKidsPanelSection(
+  deps: PanelDeps,
+  control?: HTMLElement
+): HTMLElement {
   const section = document.createElement('div');
   section.className = 'ytaf-kids-playlists';
+  const heading = document.createElement('h2');
+  heading.textContent = 'Kids playlists';
+  section.appendChild(heading);
+  if (control) section.appendChild(control);
+  const body = document.createElement('div');
+  section.appendChild(body);
   try {
-    buildSection(section, deps);
+    buildSection(body, deps);
   } catch (e) {
     console.warn('[kids-playlists] panel failed:', e);
-    clear(section);
-    section.appendChild(
+    clear(body);
+    body.appendChild(
       document.createTextNode(`Kids playlists unavailable: ${messageOf(e)}`)
     );
   }
@@ -124,9 +136,7 @@ function buildSection(section: HTMLElement, deps: PanelDeps): void {
     const synced = catalog.current()?.syncedAt;
     const name = store.get('accountName');
 
-    const heading = document.createElement('h2');
-    heading.textContent = 'Kids playlists';
-    const children: HTMLElement[] = [heading];
+    const children: HTMLElement[] = [];
     if (tokens)
       children.push(line(name ? `Signed in as ${name}` : 'Signed in'));
     else children.push(line('Not signed in'));
