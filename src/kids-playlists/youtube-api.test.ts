@@ -111,6 +111,60 @@ describe('playlistVideos', () => {
   });
 });
 
+describe('playlistVideos durations', () => {
+  const item = (id: string) => ({
+    snippet: {
+      title: id,
+      resourceId: { videoId: id },
+      thumbnails: { default: { url: 'd' } }
+    },
+    status: { privacyStatus: 'public' }
+  });
+  const details = (id: string, duration: string) => ({
+    id,
+    contentDetails: { duration }
+  });
+
+  it('adds durations from videos.list, 50 ids per call', async () => {
+    const ids = Array.from({ length: 51 }, (_, i) => `v${i}`);
+    const { api, calls } = setup([
+      { body: { items: ids.slice(0, 50).map(item), nextPageToken: 'N2' } },
+      { body: { items: ids.slice(50).map(item) } },
+      {
+        body: {
+          items: [
+            details('v0', 'PT5M3S'),
+            details('v1', 'PT1H2M'),
+            details('v2', 'P0D')
+          ]
+        }
+      },
+      { body: { items: [details('v50', 'PT45S')] } }
+    ]);
+    const videos = await api.playlistVideos('PL1');
+    expect(calls[2]!.url).toBe(
+      BASE +
+        'videos?part=contentDetails&maxResults=50&id=' +
+        ids.slice(0, 50).join(',')
+    );
+    expect(calls[3]!.url).toBe(
+      BASE + 'videos?part=contentDetails&maxResults=50&id=v50'
+    );
+    expect(videos[0]!.durationSec).toBe(303);
+    expect(videos[1]!.durationSec).toBe(3720);
+    expect('durationSec' in videos[2]!).toBe(false);
+    expect('durationSec' in videos[3]!).toBe(false);
+    expect(videos[50]!.durationSec).toBe(45);
+  });
+
+  it('a failed durations call keeps the videos without durations', async () => {
+    const { api } = setup([{ body: { items: [item('v1')] } }, { status: 500 }]);
+    expect(await api.playlistVideos('PL1')).toEqual([
+      { id: 'v1', title: 'v1', thumbnailUrl: 'd' }
+    ]);
+  });
+});
+
 describe('401 handling', () => {
   it('forces a token refresh once and retries', async () => {
     mockToken.mockResolvedValueOnce('old').mockResolvedValueOnce('new');

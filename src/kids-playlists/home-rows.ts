@@ -85,12 +85,54 @@ function setShelfTitle(shelf: Obj, title: string): void {
   else if (isObj(header)) header.title = { simpleText: title };
 }
 
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+
+/** 303 → '5:03' and '5 minutes, 3 seconds', as YouTube writes them. */
+function durationText(total: number): { short: string; label: string } {
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n: number) => (n < 10 ? `0${n}` : String(n));
+  const short = h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+  const parts = [
+    ...(h > 0 ? [plural(h, 'hour')] : []),
+    ...(m > 0 ? [plural(m, 'minute')] : []),
+    ...(s > 0 ? [plural(s, 'second')] : [])
+  ];
+  return { short, label: parts.join(', ') };
+}
+
+/** The template's duration belongs to another video: show ours, or none when unknown. */
+function setDuration(tile: Obj, durationSec: number | undefined): void {
+  const header = tile.header?.tileHeaderRenderer;
+  if (!isObj(header) || !Array.isArray(header.thumbnailOverlays)) return;
+  if (durationSec === undefined) {
+    header.thumbnailOverlays = header.thumbnailOverlays.filter(
+      (o: unknown) => !(isObj(o) && o.thumbnailOverlayTimeStatusRenderer)
+    );
+    return;
+  }
+  const { short, label } = durationText(durationSec);
+  for (const o of header.thumbnailOverlays) {
+    const status = isObj(o) ? o.thumbnailOverlayTimeStatusRenderer : undefined;
+    if (!isObj(status)) continue;
+    status.text = {
+      accessibility: { accessibilityData: { label } },
+      simpleText: short
+    };
+  }
+}
+
 /** Clone the template tile for another video: every occurrence of the template id (contentId,
- * watchEndpoint, thumbnail URLs, logging params) becomes the new id. */
+ * watchEndpoint, thumbnail URLs, logging params) becomes the new id; title and duration are ours. */
 function tileFor(template: Obj, templateId: string, v: Video): Obj {
   const tile = parse(stringify(template).split(templateId).join(v.id)) as Obj;
-  const title = tile.tileRenderer?.metadata?.tileMetadataRenderer?.title;
+  const t = tile.tileRenderer;
+  const title = t?.metadata?.tileMetadataRenderer?.title;
   if (isObj(title)) setText(title, v.title);
+  const menuTitle = t?.onLongPressCommand?.showMenuCommand?.title;
+  if (isObj(menuTitle)) setText(menuTitle, v.title);
+  if (isObj(t)) setDuration(t, v.durationSec);
   return tile;
 }
 

@@ -3,7 +3,13 @@ export type Tokens = {
   refreshToken: string;
   expiresAt: number;
 };
-export type Video = { id: string; title: string; thumbnailUrl: string };
+export type Video = {
+  id: string;
+  title: string;
+  thumbnailUrl: string;
+  /** Absent when unknown (live streams, catalogs cached before durations were fetched). */
+  durationSec?: number;
+};
 /** `source: 'shelf'` rows come from a carried-over Popcorn Kids catalog and are ignored. */
 export type Playlist = {
   id: string;

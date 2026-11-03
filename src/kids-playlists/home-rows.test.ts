@@ -61,6 +61,63 @@ describe('rewriteKidsHome', () => {
       ).toBeUndefined();
   });
 
+  it('our tiles show their own duration, or none when unknown', () => {
+    const parsed = home();
+    const template = tiles(sections(parsed)[0]!)[0]!.tileRenderer;
+    template.header.tileHeaderRenderer.thumbnailOverlays = [
+      {
+        thumbnailOverlayTimeStatusRenderer: {
+          text: {
+            accessibility: {
+              accessibilityData: { label: '27 minutes, 29 seconds' }
+            },
+            simpleText: '27:29'
+          },
+          style: 'DEFAULT'
+        }
+      }
+    ];
+    template.onLongPressCommand = {
+      showMenuCommand: {
+        contentId: TEMPLATE_ID,
+        title: { simpleText: 'Template title' }
+      }
+    };
+    const rows = [
+      {
+        id: 'PL',
+        title: 'A',
+        videos: [
+          { ...v('aaaaaaaaaaa'), durationSec: 303 },
+          { ...v('bbbbbbbbbbb'), durationSec: 3723 },
+          v('ccccccccccc')
+        ]
+      }
+    ];
+    rewriteKidsHome(parsed, rows, true);
+    const ours = tiles(sections(parsed)[0]!).map((t) => t.tileRenderer);
+    const time = (t: Obj) =>
+      t.header.tileHeaderRenderer.thumbnailOverlays.map(
+        (o: Obj) => o.thumbnailOverlayTimeStatusRenderer?.text
+      );
+    expect(time(ours[0]!)).toEqual([
+      {
+        accessibility: {
+          accessibilityData: { label: '5 minutes, 3 seconds' }
+        },
+        simpleText: '5:03'
+      }
+    ]);
+    expect(time(ours[1]!)[0].simpleText).toBe('1:02:03');
+    expect(time(ours[1]!)[0].accessibility.accessibilityData.label).toBe(
+      '1 hour, 2 minutes, 3 seconds'
+    );
+    expect(time(ours[2]!)).toEqual([]);
+    expect(ours[0]!.onLongPressCommand.showMenuCommand.title.simpleText).toBe(
+      'Title aaaaaaaaaaa'
+    );
+  });
+
   it('kept shelves are untouched', () => {
     const original = sections(home()).find((s) => titleOf(s) === 'Shared');
     const parsed = home();
