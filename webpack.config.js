@@ -3,7 +3,8 @@ import { TransformAsyncModulesPlugin } from 'transform-async-modules-webpack-plu
 import TerserPlugin from 'terser-webpack-plugin';
 import pkgJson from './package.json' with { type: 'json' };
 import webpack from 'webpack';
-import { basename } from 'node:path';
+import { basename, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 
 /**
  * @param input {Buffer<ArrayBufferLike>}
@@ -13,6 +14,29 @@ function transformAppInfo(input) {
   const appInfo = JSON.parse(input.toString());
   appInfo.version = pkgJson.version;
   return JSON.stringify(appInfo, null, 2);
+}
+
+// src/kids-playlists/config.local.ts is gitignored; a fresh checkout builds with the empty example.
+const kidsConfig = resolve(
+  import.meta.dirname,
+  'src/kids-playlists/config.local.ts'
+);
+const kidsConfigExample = resolve(
+  import.meta.dirname,
+  'src/kids-playlists/config.local.example.ts'
+);
+
+function kidsConfigFallback() {
+  if (existsSync(kidsConfig)) return [];
+  console.warn(
+    'src/kids-playlists/config.local.ts missing; kids playlists sign-in will not work'
+  );
+  return [
+    new webpack.NormalModuleReplacementPlugin(
+      /^\.\/config\.local$/,
+      kidsConfigExample
+    )
+  ];
 }
 
 /** @type {(env: Record<string, string>, argv: { mode?: string }) => (import('webpack').Configuration)[]} */
@@ -106,6 +130,7 @@ const makeConfig = (_env, argv) => [
           absoluteRuntime: './node_modules/@babel/runtime-corejs3'
         }
       }),
+      ...kidsConfigFallback(),
       new webpack.DefinePlugin({
         __YTAF_VERSION__: JSON.stringify(pkgJson.version)
       })
