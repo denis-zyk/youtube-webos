@@ -1,6 +1,7 @@
 import { configRead } from '../config';
 import type { AuthDeps } from './auth';
 import { createCatalogService } from './catalog';
+import { createKidsPanelSection as createSection } from './panel';
 import { config } from './config.local';
 import { activeIdentityIsChild } from './identity';
 import { startKidsPlaylists } from './start';
@@ -24,6 +25,9 @@ const status = createStatus();
 /** Shared with the settings panel section. */
 export const kids = { store, auth, api, catalog, status };
 export type Kids = typeof kids;
+
+/** The "Kids playlists" section for upstream's settings panel. */
+export const createKidsPanelSection = (): HTMLElement => createSection(kids);
 
 startKidsPlaylists({
   store,

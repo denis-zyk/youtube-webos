@@ -8,6 +8,7 @@ import {
 } from './config.js';
 import './ui.css';
 import { requireElement } from './player_api/helpers';
+import { createKidsPanelSection } from './kids-playlists';
 
 // We handle key events ourselves.
 window.__spatialNavigation__.keyMode = 'NONE';
@@ -143,6 +144,9 @@ function createOptionsPanel() {
   elmBlock.appendChild(createConfigCheckbox('enableSponsorBlockPreview'));
 
   elmContainer.appendChild(elmBlock);
+
+  elmContainer.appendChild(createConfigCheckbox('enableKidsPlaylists'));
+  elmContainer.appendChild(createKidsPanelSection());
 
   const elmSponsorLink = document.createElement('small');
   elmSponsorLink.className = 'ytaf-ui-sponsor';

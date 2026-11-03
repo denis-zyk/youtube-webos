@@ -1,0 +1,20 @@
+/* Our section makes the panel taller; let it scroll so focused buttons stay reachable. */
+.ytaf-ui-container {
+  overflow-y: auto;
+}
+
+.ytaf-kids-playlists {
+  margin: 0.5em 0;
+  font-size: 1.3rem;
+}
+
+.ytaf-kids-playlists h2 {
+  margin: 0 0 0.3em;
+  font-size: 1.5rem;
+}
+
+.ytaf-kids-playlists button {
+  margin: 0.3em 0.5em 0 0;
+  padding: 0.2em 0.8em;
+  font-size: 1.2rem;
+}
