@@ -14,6 +14,7 @@
     "manifest": "node tools/gen-manifest.cjs youtube.leanback.v4.manifest.json",
     "prepare": "husky",
     "test:compat": "es-check",
+    "test": "vitest run",
     "lint:eslint": "eslint --concurrency auto",
     "lint:tsc": "tsc -b",
     "lint:prettier": "prettier --check .",
@@ -52,6 +53,7 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-regexp": "^3.1.0",
     "globals": "^17.5.0",
+    "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "jiti": "^2.6.1",
     "lint-staged": "^16.4.0",
@@ -64,6 +66,7 @@
     "terser-webpack-plugin": "^5.4.0",
     "transform-async-modules-webpack-plugin": "^1.1.1",
     "typescript": "^6.0.2",
+    "vitest": "^5.1.0",
     "webpack": "^5.106.1",
     "webpack-cli": "^7.0.2",
     "which-builtin-type": "^1.2.1"

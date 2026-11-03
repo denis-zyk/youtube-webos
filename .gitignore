@@ -3,3 +3,4 @@
 /dist/
 .DS_Store
 /.vscode/
+/src/kids-playlists/config.local.ts
