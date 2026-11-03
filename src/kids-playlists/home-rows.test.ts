@@ -125,10 +125,56 @@ describe('rewriteKidsHome', () => {
     expect(titles(parsed)[0]).toBe('A');
   });
 
-  it('unknown identity still rewrites', () => {
+  it('unknown identity: unchanged with reason', () => {
     const parsed = home();
-    expect(rewriteKidsHome(parsed, rowsAB(), undefined).kind).toBe('rewritten');
-    expect(titles(parsed)[0]).toBe('A');
+    expect(rewriteKidsHome(parsed, rowsAB(), undefined)).toEqual({
+      kind: 'unchanged',
+      reason: 'profile unknown'
+    });
+    expect(parsed).toEqual(home());
+  });
+
+  it('the template is the first video tile, not a playlist or channel tile', () => {
+    const parsed = home();
+    const first = tiles(sections(parsed)[0]!);
+    first.unshift(
+      {
+        tileRenderer: {
+          contentId: 'PLshared123',
+          contentType: 'TILE_CONTENT_TYPE_PLAYLIST',
+          metadata: { tileMetadataRenderer: { title: { simpleText: 'P' } } },
+          onSelectCommand: {
+            watchEndpoint: { videoId: 'zzzzzzzzzzz', playlistId: 'PLshared123' }
+          }
+        }
+      },
+      {
+        tileRenderer: {
+          contentId: 'UCchannel',
+          metadata: { tileMetadataRenderer: { title: { simpleText: 'C' } } },
+          onSelectCommand: { browseEndpoint: { browseId: 'UCchannel' } }
+        }
+      }
+    );
+    rewriteKidsHome(parsed, rowsAB(), true);
+    const tile = tiles(sections(parsed)[0]!)[0]!.tileRenderer;
+    expect(tile.contentId).toBe('aaaaaaaaaaa');
+    expect(tile.onSelectCommand.watchEndpoint).toEqual({
+      videoId: 'aaaaaaaaaaa'
+    });
+  });
+
+  it('no video tile at all: unchanged', () => {
+    const parsed = home();
+    for (const s of sections(parsed))
+      for (const t of tiles(s))
+        t.tileRenderer.contentType = 'TILE_CONTENT_TYPE_PLAYLIST';
+    const before = structuredClone(parsed);
+    expect(rewriteKidsHome(parsed, rowsAB(), true)).toEqual({
+      kind: 'unchanged',
+      reason: 'no template tile'
+    });
+    expect(parsed).toEqual(before);
   });
 
   it('continuation response passes through', () => {

@@ -69,7 +69,8 @@ function setup(
     status: createStatus()
   };
   const el = createKidsPanelSection(deps);
-  document.body.replaceChildren(el);
+  document.body.innerHTML = '';
+  document.body.appendChild(el);
   return { el, deps, store, catalog, api };
 }
 
@@ -83,7 +84,63 @@ beforeEach(() => {
   vi.mocked(pollForTokens).mockReset();
 });
 
+/** Removes DOM/abort APIs newer than webOS 22's Chrome 87 for the duration of fn. */
+async function withoutModernApis(fn: () => Promise<void>) {
+  const saved = {
+    replaceChildren: Element.prototype.replaceChildren,
+    append: Element.prototype.append,
+    AbortController: globalThis.AbortController
+  };
+  const g = globalThis as Record<string, unknown>;
+  const fail = () => {
+    throw new TypeError('not supported');
+  };
+  Element.prototype.replaceChildren = fail;
+  Element.prototype.append = fail;
+  delete g.AbortController;
+  try {
+    await fn();
+  } finally {
+    Element.prototype.replaceChildren = saved.replaceChildren;
+    Element.prototype.append = saved.append;
+    g.AbortController = saved.AbortController;
+  }
+}
+
 describe('createKidsPanelSection', () => {
+  it('renders and signs in without replaceChildren, append or AbortController', async () => {
+    await withoutModernApis(async () => {
+      vi.mocked(requestDeviceCode).mockResolvedValue(dc);
+      vi.mocked(pollForTokens).mockImplementation(async (_dc, deps) => {
+        deps.store.set('tokens', tokens);
+        return tokens;
+      });
+      const { el } = setup();
+      expect(text(el)).toContain('Not signed in');
+      button(el, 'Sign in')!.click();
+      await flush();
+      expect(text(el)).toContain('Signed in as Mom');
+    });
+  });
+
+  it('never throws: a broken dependency gives a placeholder section', () => {
+    const { deps: good } = setup();
+    const deps: PanelDeps = {
+      ...good,
+      store: {
+        ...good.store,
+        get: () => {
+          throw new Error('storage gone');
+        }
+      }
+    };
+    let el: HTMLElement | undefined;
+    expect(() => (el = createKidsPanelSection(deps))).not.toThrow();
+    expect(el!.textContent).toContain(
+      'Kids playlists unavailable: storage gone'
+    );
+  });
+
   it('not signed in shows Not signed in and a Sign in button', () => {
     const { el } = setup();
     expect(el.querySelector('h2')?.textContent).toBe('Kids playlists');

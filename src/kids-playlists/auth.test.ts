@@ -184,6 +184,14 @@ describe('pollForTokens', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('accepts a plain { aborted } flag (no AbortSignal.throwIfAborted on webOS 22)', async () => {
+    const { deps, calls } = setup([{ body: tokenOk }]);
+    await expect(pollForTokens(dc, deps, { aborted: true })).rejects.toThrow(
+      /^aborted$/
+    );
+    expect(calls).toHaveLength(0);
+  });
+
   it('rejects when aborted during the sleep', async () => {
     const { deps, calls } = setup([{ body: tokenOk }]);
     const ac = new AbortController();

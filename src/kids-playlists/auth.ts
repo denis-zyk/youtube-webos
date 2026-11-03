@@ -8,6 +8,8 @@ export type DeviceCode = {
   expiresAt: number;
 };
 export class AuthRevokedError extends Error {}
+/** An AbortSignal or a plain flag: AbortSignal.throwIfAborted needs Chrome 100, AbortController 66. */
+export type AbortFlag = { readonly aborted: boolean };
 export interface AuthDeps {
   fetch: typeof fetch;
   now: () => number;
@@ -77,14 +79,14 @@ function toTokens(
 export async function pollForTokens(
   dc: DeviceCode,
   deps: AuthDeps,
-  signal?: AbortSignal
+  signal?: AbortFlag
 ): Promise<Tokens> {
   let intervalMs = dc.intervalSec * 1000;
   for (;;) {
-    signal?.throwIfAborted();
+    if (signal?.aborted) throw new Error('aborted');
     if (deps.now() >= dc.expiresAt) throw new Error('device code expired');
     await deps.sleep(intervalMs);
-    signal?.throwIfAborted();
+    if (signal?.aborted) throw new Error('aborted');
     const r = await postForm(deps, TOKEN_URL, {
       client_id: deps.config.clientId,
       client_secret: deps.config.clientSecret,

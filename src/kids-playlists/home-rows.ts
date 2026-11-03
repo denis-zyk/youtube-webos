@@ -99,6 +99,7 @@ function listOf(section: Obj): Obj | undefined {
   return isObj(list) ? list : undefined;
 }
 
+/** The first plain video tile: a playlist or channel tile would turn every clone into a copy of it. */
 function findTemplate(shelves: Obj[]): { tile: Obj; id: string } | undefined {
   for (const s of shelves) {
     const items = listOf(s)?.items;
@@ -106,8 +107,12 @@ function findTemplate(shelves: Obj[]): { tile: Obj; id: string } | undefined {
     for (const item of items) {
       const t = isObj(item) ? item.tileRenderer : undefined;
       if (!isObj(t)) continue;
-      const id = t.contentId ?? t.onSelectCommand?.watchEndpoint?.videoId;
-      if (typeof id === 'string' && id) return { tile: item, id };
+      if (typeof t.contentType === 'string' && !/VIDEO/i.test(t.contentType))
+        continue;
+      const id = t.onSelectCommand?.watchEndpoint?.videoId;
+      if (typeof id !== 'string' || !id) continue;
+      if (t.contentId !== undefined && t.contentId !== id) continue;
+      return { tile: item, id };
     }
   }
   return undefined;
@@ -128,6 +133,9 @@ export function rewriteKidsHome(
       return { kind: 'not-kids-home' };
     const child = typeof isChild === 'function' ? isChild() : isChild;
     if (child === false) return { kind: 'not-kids-home' };
+    // Without YouTube's identity record an adult Home with a matching title would be rewritten.
+    if (child === undefined)
+      return { kind: 'unchanged', reason: 'profile unknown' };
 
     const list = findSectionList(parsed);
     if (!list) return { kind: 'unchanged', reason: 'no section list' };

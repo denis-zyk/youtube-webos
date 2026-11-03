@@ -30,12 +30,32 @@ type SignIn =
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Never throws: a failure here must not take down upstream's panel (it is built at ui.js load). */
 export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
-  const { store, catalog, status } = deps;
   const section = document.createElement('div');
   section.className = 'ytaf-kids-playlists';
+  try {
+    buildSection(section, deps);
+  } catch (e) {
+    console.warn('[kids-playlists] panel failed:', e);
+    clear(section);
+    section.appendChild(
+      document.createTextNode(`Kids playlists unavailable: ${messageOf(e)}`)
+    );
+  }
+  return section;
+}
+
+// Plain DOM only: replaceChildren/append need Chrome 86/54; old webOS TVs run older builds.
+function clear(el: HTMLElement) {
+  while (el.firstChild) el.removeChild(el.firstChild);
+}
+
+function buildSection(section: HTMLElement, deps: PanelDeps): void {
+  const { store, catalog, status } = deps;
   let signIn: SignIn = { phase: 'idle' };
-  let abort: AbortController | undefined;
+  // A plain flag: no AbortController before Chrome 66.
+  let abort: { aborted: boolean } | undefined;
 
   const line = (text: string) => {
     const p = document.createElement('div');
@@ -57,8 +77,8 @@ export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
     });
 
   async function startSignIn() {
-    abort?.abort();
-    const ac = new AbortController();
+    if (abort) abort.aborted = true;
+    const ac = { aborted: false };
     abort = ac;
     try {
       const dc = await requestDeviceCode(deps.auth);
@@ -68,7 +88,7 @@ export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
         userCode: dc.userCode
       };
       render();
-      await pollForTokens(dc, deps.auth, ac.signal);
+      await pollForTokens(dc, deps.auth, ac);
       signIn = { phase: 'done' };
       refreshed();
       render();
@@ -80,13 +100,21 @@ export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
       render();
       await catalog.refresh().then(refreshed, failed);
     } catch (e) {
-      if (ac.signal.aborted) return;
+      if (ac.aborted) return;
       signIn = { phase: 'failed', message: messageOf(e) };
       render();
     }
   }
 
   function render() {
+    try {
+      renderNow();
+    } catch (e) {
+      console.warn('[kids-playlists] panel render failed:', e);
+    }
+  }
+
+  function renderNow() {
     const focused = section.contains(document.activeElement)
       ? document.activeElement?.textContent
       : undefined;
@@ -132,7 +160,7 @@ export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
     if (tokens)
       buttons.push(
         button('Sign out', () => {
-          abort?.abort();
+          if (abort) abort.aborted = true;
           signOut(store);
           signIn = { phase: 'idle' };
           status.set({ lastError: undefined, revoked: undefined });
@@ -140,10 +168,11 @@ export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
         })
       );
     const row = document.createElement('div');
-    row.append(...buttons);
+    for (const b of buttons) row.appendChild(b);
     children.push(row);
 
-    section.replaceChildren(...children);
+    clear(section);
+    for (const c of children) section.appendChild(c);
 
     // Re-rendering removed the focused button; keep focus in the panel or its keys stop working.
     if (focused !== undefined) {
@@ -154,6 +183,5 @@ export function createKidsPanelSection(deps: PanelDeps): HTMLElement {
 
   status.onChange(render);
   catalog.onChange(render);
-  render();
-  return section;
+  renderNow();
 }
