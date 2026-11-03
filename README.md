@@ -74,6 +74,42 @@ luna-send-pub -n 1 'luna://com.webos.service.eim/deleteDevice' '{"appId":"youtub
 
 ---
 
+## Kids playlists
+
+When the YouTube Kids profile is active, its Home shows your `Kids:` playlists first, then YouTube
+Kids' own **Shared** and **Approved for you** shelves; **For you** and **Watch it again** are hidden.
+Adult profiles are untouched. Turn it off with "Kids playlists on the kids profile's Home" in the
+settings panel. Code: [`src/kids-playlists/`](src/kids-playlists/).
+
+### Google Cloud (once)
+
+1. Create a new project in the [Google Cloud Console](https://console.cloud.google.com/).
+2. APIs & Services, enable **YouTube Data API v3**.
+3. OAuth consent screen: user type **External**, add the scope `youtube.readonly`. Set the publishing
+   status to **In production** (unverified is fine). In _Testing_ status refresh tokens expire after
+   7 days and the TV would keep asking for sign-in.
+4. Credentials, Create credentials, OAuth client ID, type **TVs and Limited Input devices**.
+5. Copy the id and secret into `src/kids-playlists/config.local.ts` (gitignored), starting from the
+   example:
+
+   ```sh
+   cp src/kids-playlists/config.local.example.ts src/kids-playlists/config.local.ts
+   ```
+
+   Without this file the build prints a warning and sign-in will not work.
+
+### Sign-in and curating
+
+Open the settings panel (green button), choose **Sign in** under "Kids playlists", open the URL on a
+phone, enter the code and approve with the Google account that owns the playlists.
+
+In that account, create playlists named `Kids: <name>` (prefix case-insensitive). The kids Home shows
+them as rows named `<name>`, in API order. The catalog refreshes at launch and every 6 hours (**Refresh
+now** forces it); changes show the next time YouTube loads Home, in practice the next launch. Add only
+videos the kids profile may watch.
+
+Tests: `pnpm test`.
+
 ## Development Setup
 
 ### Pre-requisites
