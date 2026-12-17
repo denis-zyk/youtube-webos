@@ -165,8 +165,10 @@ describe('createKidsPanelSection', () => {
     const { el, store, catalog } = setup();
     button(el, 'Sign in')!.click();
     await flush();
+    expect(text(el)).toContain('Scan with your phone to sign in');
+    expect(el.querySelector('.ytaf-kids-playlists-qr svg path')).not.toBeNull();
     expect(text(el)).toContain(
-      'Open https://www.google.com/device and enter ABC-DEF'
+      'or open https://www.google.com/device and enter ABC-DEF'
     );
     approve();
     await flush();

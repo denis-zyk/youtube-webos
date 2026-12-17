@@ -9,6 +9,7 @@ import {
   type AuthDeps
 } from './auth';
 import type { CatalogService } from './catalog';
+import { qrSvg, signInLink } from './qr';
 import type { StatusStore } from './status';
 import type { Store } from './types';
 import type { YouTubeApi } from './youtube-api';
@@ -151,11 +152,22 @@ function buildSection(section: HTMLElement, deps: PanelDeps): void {
     else if (tokens && s.lastError)
       children.push(line(`Last error: ${s.lastError}`));
     if (s.homeProblem) children.push(line(`Home: ${s.homeProblem}`));
-    if (signIn.phase === 'code')
+    if (signIn.phase === 'code') {
+      children.push(line('Scan with your phone to sign in'));
+      try {
+        const qr = document.createElement('div');
+        qr.className = 'ytaf-kids-playlists-qr';
+        qr.appendChild(
+          qrSvg(signInLink(signIn.verificationUrl, signIn.userCode))
+        );
+        children.push(qr);
+      } catch (e) {
+        console.warn('[kids-playlists] QR code failed:', e);
+      }
       children.push(
-        line(`Open ${signIn.verificationUrl} and enter ${signIn.userCode}`)
+        line(`or open ${signIn.verificationUrl} and enter ${signIn.userCode}`)
       );
-    else if (signIn.phase === 'done') children.push(line('Signed in'));
+    } else if (signIn.phase === 'done') children.push(line('Signed in'));
     else if (signIn.phase === 'failed')
       children.push(line(`Sign-in failed: ${signIn.message}`));
 

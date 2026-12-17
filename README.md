@@ -100,8 +100,8 @@ settings panel. Code: [`src/kids-playlists/`](src/kids-playlists/).
 
 ### Sign-in and curating
 
-Open the settings panel (green button), choose **Sign in** under "Kids playlists", open the URL on a
-phone, enter the code and approve with the Google account that owns the playlists.
+Open the settings panel (green button), choose **Sign in** under "Kids playlists", scan the QR code
+with a phone (or open the URL and enter the code) and approve with the Google account that owns the playlists.
 
 In that account, create playlists named `Kids: <name>` (prefix case-insensitive). The kids Home shows
 them as rows named `<name>`, in API order. The catalog refreshes at launch and every 6 hours (**Refresh
